@@ -3,8 +3,27 @@ const Task = require("../models/Task");
 
 async function getEmployees(req, res) {
   try {
-    const employees = await Employee.find().sort({ createdAt: -1 });
-    res.json(employees);
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 5;
+    const skip = (page - 1) * limit; 
+    const total = await Employee.countDocuments();
+    const totalPages = Math.ceil(total / limit);
+    const employees = await Employee.find()
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean();
+    res.json({
+      data: employees,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages,
+        hasNextPage: page < totalPages,
+        hasPrevPage: page > 1,
+      },
+    });
   } catch {
     res.status(500).json({ message: "Server error" });
   }
